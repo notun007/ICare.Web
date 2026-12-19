@@ -1,0 +1,33 @@
+:host { display: block; min-height: 100dvh; color: #15243b; }
+.page { max-width: 1120px; min-height: 100dvh; margin: 0 auto; padding: 0 40px; display: flex; flex-direction: column; }
+.header { min-height: 100px; display: flex; align-items: center; justify-content: space-between; gap: 24px; border-bottom: 1px solid #dde4ed; }
+.brand { font-size: 1.6rem; font-weight: 750; letter-spacing: -.05em; text-decoration: none; color: #173e86; }
+.brand span { color: #637086; font-size: 1rem; font-weight: 500; letter-spacing: 0; }
+.workspace { color: #637086; font-size: .875rem; }
+main { flex: 1; padding: 88px 0 100px; }
+section { max-width: 760px; }
+h1 { margin: 0; font-size: clamp(2.25rem, 5vw, 3.75rem); font-weight: 650; line-height: 1.12; letter-spacing: -.05em; }
+.intro { max-width: 540px; margin: 24px 0 48px; color: #59677d; font-size: 1.125rem; line-height: 1.7; }
+.connection { display: flex; gap: 24px; align-items: center; justify-content: space-between; padding: 28px 0; border-top: 1px solid #dde4ed; border-bottom: 1px solid #dde4ed; }
+h2 { font-size: 1.05rem; line-height: 1.5; font-weight: 650; margin: 0 0 6px; }
+.connection-state { margin: 0; font-size: .95rem; color: #59677d; }
+button { font: inherit; font-size: .95rem; font-weight: 600; border: 0; padding: 14px 22px; border-radius: 8px; background: #214f9f; color: white; cursor: pointer; white-space: nowrap; }
+button:hover { background: #173d80; }
+button:disabled { opacity: .65; cursor: wait; }
+a:focus-visible, button:focus-visible { outline: 3px solid #6e9ce8; outline-offset: 5px; }
+.response { display: grid; grid-template-columns: 1fr 1fr; gap: 28px; margin: 30px 0 24px; }
+.response div:last-child { grid-column: 1 / -1; }
+dt { color: #637086; font-size: .875rem; margin-bottom: 8px; }
+dd { margin: 0; font-size: 1rem; font-weight: 550; }
+.response-link { color: #214f9f; font-size: .95rem; text-underline-offset: 4px; }
+.error { padding: 20px 0; color: #9b2532; line-height: 1.65; }
+footer { padding: 24px 0; border-top: 1px solid #dde4ed; font-size: .875rem; color: #637086; }
+@media (max-width: 600px) {
+  .page { padding: 0 24px; }
+  .header { min-height: 82px; }
+  .workspace { max-width: 110px; text-align: right; line-height: 1.5; }
+  main { padding-top: 56px; }
+  .connection { align-items: stretch; flex-direction: column; gap: 22px; }
+  button { width: 100%; }
+  .response { grid-template-columns: 1fr; }
+}

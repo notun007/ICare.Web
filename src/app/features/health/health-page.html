@@ -1,0 +1,42 @@
+<div class="page">
+
+
+  <main>
+    <section aria-labelledby="welcome-title">
+      <h1 id="welcome-title">Welcome to iCare.</h1>
+      <p class="intro">Your application workspace is ready. Check the API connection to get started.</p>
+
+      <div class="connection">
+        <div>
+          <h2>API connection</h2>
+          <p class="connection-state" aria-live="polite">
+            @switch (state()) {
+              @case ('idle') { Not checked yet }
+              @case ('checking') { Checking connection… }
+              @case ('connected') { Connected }
+              @case ('error') { Connection unavailable }
+            }
+          </p>
+        </div>
+        <button type="button" (click)="checkConnection()" [disabled]="state() === 'checking'">
+          {{ state() === 'checking' ? 'Checking…' : 'Check connection' }}
+        </button>
+      </div>
+
+      @if (health(); as response) {
+        <dl class="response">
+          <div><dt>Service</dt><dd>{{ response.service }}</dd></div>
+          <div><dt>Status</dt><dd>{{ response.status }}</dd></div>
+          <div><dt>Last checked</dt><dd>{{ response.timestamp | date: 'medium' }}</dd></div>
+        </dl>
+        <a class="response-link" href="/api/health">View API response</a>
+      }
+
+      @if (state() === 'error') {
+        <p class="error" role="alert">The API is unavailable. Start ICare.Api and try again.</p>
+      }
+    </section>
+  </main>
+
+
+</div>

@@ -1,0 +1,15 @@
+* { box-sizing: border-box; }
+body { margin: 0; background: #f8fafc; font-family: 'Segoe UI', Arial, sans-serif; font-size: 16px; }
+app-authorization-logs-page {
+button { border:1px solid transparent; border-radius:5px; background:#214f9f; color:white; padding:10px 16px; font:inherit; font-size:.8rem; font-weight:600; cursor:pointer; }
+button:hover { filter:brightness(.94); } button:disabled { opacity:.45; cursor:default; } button:focus-visible { outline:3px solid #92b5e9; outline-offset:2px; }
+.secondary { background:white; border-color:#cbd5e1; color:#46566e; }
+
+}
+
+app-authorization-logs-page {
+.branch-error { grid-column:1/-1; display:flex; align-items:center; justify-content:space-between; gap:16px; color:#9b2532; font-size:.8rem; }
+.branch-error button { flex-shrink:0; }
+small { color:#64748b; font-size:.7rem; font-weight:400; }
+
+}
