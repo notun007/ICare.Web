@@ -1,0 +1,20 @@
+<div class="workspace-shell">
+  <aside class="sidebar" [class.menu-open]="menuOpen()" aria-label="Workspace navigation">
+    <a class="brand" routerLink="/home" (click)="menuOpen.set(false)" aria-label="iCare home">iCare<span>.</span></a>
+    <p class="workspace-label">Workspace</p>
+    <nav id="workspace-menu" aria-label="Main navigation">
+      <a routerLink="/home" routerLinkActive="active" ariaCurrentWhenActive="page" (click)="menuOpen.set(false)"><app-ui-icon name="home" /><span>Home</span></a>
+      <a routerLink="/authorization-logs" routerLinkActive="active" ariaCurrentWhenActive="page" (click)="menuOpen.set(false)"><app-ui-icon name="logs" /><span>Authorization logs</span></a>
+      <a routerLink="/health" routerLinkActive="active" ariaCurrentWhenActive="page" (click)="menuOpen.set(false)"><app-ui-icon name="link" /><span>API connection</span></a>
+    </nav>
+    <div class="sidebar-bottom"><span>iCare · Operations workspace</span><button type="button" (click)="logout()" [disabled]="signingOut()"><app-ui-icon name="logout" />Sign out</button></div>
+  </aside>
+  <div class="workspace-main">
+    <header class="workspace-header">
+      <button class="menu-toggle" type="button" (click)="menuOpen.set(!menuOpen())" [attr.aria-expanded]="menuOpen()" aria-controls="workspace-menu" aria-label="Toggle navigation"><app-ui-icon name="menu" /></button>
+      <span class="page-title">{{ pageTitle }}</span>
+      <div class="user-menu">@if (auth.user()?.isProfilePreview) { <span class="demo-label" title="Development session: password was not verified">Profile preview</span> }<span class="user-name">{{ auth.user()?.userName }}</span><span class="avatar" aria-hidden="true">{{ initials }}</span></div>
+    </header>
+    <div class="page-content">@if (logoutError()) { <p role="alert">{{ logoutError() }}</p> }<router-outlet /></div>
+  </div>
+</div>

@@ -1,9 +1,1 @@
-:host { display: block; min-height: 100dvh; color: #15243b; }
-.app-header { display: flex; align-items: center; gap: 60px; padding: 0 36px; height: 76px; background: white; border-bottom: 1px solid #dce3ed; }
-.brand { font-size: 1.6rem; font-weight: 750; letter-spacing: -.05em; text-decoration: none; color: #173e86; }
-.brand span { font-size: 1rem; font-weight: 500; color: #637086; letter-spacing: 0; }
-nav { display: flex; gap: 28px; align-self: stretch; }
-nav a { display: flex; align-items: center; color: #59677d; text-decoration: none; font-size: .9rem; border-bottom: 3px solid transparent; padding-top: 3px; }
-nav a.active { color: #214f9f; font-weight: 650; border-bottom-color: #214f9f; }
-a:focus-visible { outline: 3px solid #6e9ce8; outline-offset: 4px; }
-@media(max-width:600px) { .app-header { padding: 0 20px; gap: 28px; height: 70px; } nav { gap: 18px; } nav a { font-size: .8rem; } .brand { font-size: 1.35rem; } .brand span { display: none; } }
+:host { display:block; min-height:100dvh; color:#142e40; }

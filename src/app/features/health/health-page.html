@@ -1,42 +1,38 @@
-<div class="page">
-
-
+<div class="connection-page" [class.public-view]="publicView">
+  @if (publicView) {
+    <header class="public-header"><a class="brand" routerLink="/login" aria-label="iCare login">iCare<span>.</span></a><a class="back-link" routerLink="/login"><app-ui-icon name="arrow" />Back to login</a></header>
+  }
   <main>
-    <section aria-labelledby="welcome-title">
-      <h1 id="welcome-title">Welcome to iCare.</h1>
-      <p class="intro">Your application workspace is ready. Check the API connection to get started.</p>
-
-      <div class="connection">
-        <div>
-          <h2>API connection</h2>
-          <p class="connection-state" aria-live="polite">
-            @switch (state()) {
-              @case ('idle') { Not checked yet }
-              @case ('checking') { Checking connection… }
-              @case ('connected') { Connected }
-              @case ('error') { Connection unavailable }
-            }
-          </p>
+    <h1>API connection</h1>
+    <p class="intro">Check whether iCare can reach its API. No sign-in is required for this check.</p>
+    <section class="connection-card" aria-label="API connection check" [attr.aria-busy]="state() === 'checking'">
+      <div class="status-row">
+        <div class="status-block" aria-live="polite" role="status">
+          <span class="status-dot" [class.connected]="state() === 'connected'" [class.failed]="state() === 'error'" [class.warning]="state() === 'unhealthy'" [class.checking]="state() === 'checking'"></span>
+          <div>
+            <h2>@switch (state()) { @case ('idle') { Not checked yet } @case ('checking') { Checking connection… } @case ('connected') { Connected } @case ('unhealthy') { Connected with a warning } @case ('error') { Not connected } }</h2>
+            <p>@switch (state()) { @case ('idle') { Run a check to see the current connection status. } @case ('checking') { Waiting for the API response. } @case ('connected') { ICare.Api responded successfully and reports Healthy. } @case ('unhealthy') { The API is reachable, but needs attention. } @case ('error') { The health check did not succeed. See the details below. } }</p>
+          </div>
         </div>
-        <button type="button" (click)="checkConnection()" [disabled]="state() === 'checking'">
-          {{ state() === 'checking' ? 'Checking…' : 'Check connection' }}
-        </button>
+        <button type="button" (click)="checkConnection()" [disabled]="state() === 'checking'"><app-ui-icon name="link" />{{ state() === 'checking' ? 'Checking…' : 'Check connection' }}</button>
       </div>
-
+      <dl class="check-details">
+        <div><dt>Health endpoint</dt><dd><code>/api/health</code></dd></div>
+        <div><dt>Response time</dt><dd>{{ responseMs() === null ? '—' : responseMs() + ' ms' }}</dd></div>
+        <div><dt>Last checked</dt><dd>{{ lastChecked() ? (lastChecked() | date: 'medium') : 'Not checked yet' }}</dd></div>
+      </dl>
       @if (health(); as response) {
-        <dl class="response">
-          <div><dt>Service</dt><dd>{{ response.service }}</dd></div>
-          <div><dt>Status</dt><dd>{{ response.status }}</dd></div>
-          <div><dt>Last checked</dt><dd>{{ response.timestamp | date: 'medium' }}</dd></div>
-        </dl>
-        <a class="response-link" href="/api/health">View API response</a>
+        <dl class="server-details"><div><dt>Service</dt><dd>{{ response.service }}</dd></div><div><dt>Reported health</dt><dd>{{ response.status }}</dd></div><div><dt>Server timestamp</dt><dd>{{ response.timestamp | date: 'medium' }}</dd></div></dl>
       }
-
-      @if (state() === 'error') {
-        <p class="error" role="alert">The API is unavailable. Start ICare.Api and try again.</p>
+      @if (issue(); as problem) {
+        <section class="problem" [class.health-warning]="state() === 'unhealthy'" aria-label="Connection diagnostic details" role="alert">
+          <div class="problem-heading"><h3>{{ problem.title }}</h3><span>{{ problem.code }}</span></div>
+          <p>{{ problem.explanation }}</p>
+          <h4>What to check</h4><ul>@for (step of problem.steps; track step) { <li>{{ step }}</li> }</ul>
+        </section>
       }
+      <div class="card-footer"><p>This checks API reachability only. Database access, branch services and password verification are checked separately.</p><a href="/api/health" target="_blank" rel="noopener noreferrer">View raw response<span class="sr-only"> (opens in a new tab)</span></a></div>
     </section>
+    <p class="address-note">Requests use this website’s <code>/api</code> route. In development, the Angular proxy forwards them to the configured API server.</p>
   </main>
-
-
 </div>

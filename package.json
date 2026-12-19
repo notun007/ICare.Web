@@ -3,11 +3,13 @@
   "version": "0.0.0",
   "scripts": {
     "ng": "ng",
-    "start": "ng serve --port 4200 --proxy-config proxy.conf.json",
+    "start": "node tools/start-dev.mjs",
     "build": "ng build",
     "watch": "ng build --watch --configuration development",
     "test": "ng test",
-    "test:ci": "ng test --watch=false"
+    "test:ci": "ng test --watch=false",
+    "start:web": "ng serve --port 4200 --proxy-config proxy.conf.json",
+    "test:startup": "node --test tools/start-dev.test.mjs"
   },
   "private": true,
   "packageManager": "npm@11.6.2",
