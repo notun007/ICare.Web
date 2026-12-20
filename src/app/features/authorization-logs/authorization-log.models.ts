@@ -4,7 +4,7 @@ export interface AuthorizationLogFilter {
 }
 
 export const DEFAULT_FILTERS: AuthorizationLogFilter = {
-  branchId: '0001', functionId: '',
+  branchId: '', functionId: '',
 };
 
 export interface AuthorizationLogRow {

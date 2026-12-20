@@ -5,17 +5,6 @@
   </div>
 
   <section class="filters" [formGroup]="filters" aria-label="Authorization log filters">
-    <label>Home Branch (optional)
-      <select formControlName="branchId" aria-label="Home Branch" [attr.aria-describedby]="branchesLoading() || sampleBranches() || (!branchesLoading() && !branches().length && !branchError()) ? 'branch-list-status' : null">
-        <option value="">{{ branchesLoading() ? 'Loading branches…' : 'All permitted branches' }}</option>
-        @for (branch of branches(); track branch.branchId) {
-          <option [value]="branch.branchId">{{ branchDisplayName(branch) }} - {{ branch.branchId }}</option>
-        }
-      </select>
-      @if (branchesLoading()) { <small id="branch-list-status" role="status">Loading branch list…</small> }
-      @else if (sampleBranches()) { <small id="branch-list-status">Sample branch list</small> }
-      @else if (!branches().length && !branchError()) { <small id="branch-list-status" role="status">No branches are available.</small> }
-    </label>
     <label>Function
       <select formControlName="functionId" aria-label="Function" aria-required="true" [attr.aria-describedby]="functionsLoading() || sampleFunctions() || (!functionsLoading() && !functions().length && !functionError()) ? 'function-list-status' : null">
         <option value="">{{ functionsLoading() ? 'Loading functions…' : 'Select a function' }}</option>
@@ -25,11 +14,24 @@
       </select>
       @if (functionsLoading()) { <small id="function-list-status" role="status">Loading function list…</small> }
       @else if (sampleFunctions()) { <small id="function-list-status">Sample function list</small> }
-      @else if (!branchesLoading() && !functions().length && !functionError()) { <small id="function-list-status" role="status">No functions are available.</small> }
+      @else if (!functions().length && !functionError()) { <small id="function-list-status" role="status">No functions are available.</small> }
     </label>
-    @if (branchError()) { <div class="branch-error" role="alert"><span>{{ branchError() }}</span><button class="secondary" type="button" (click)="loadBranches()">Retry branches</button></div> }
+    <label>Home Branch (optional)
+      <select formControlName="branchId" aria-label="Home Branch" aria-describedby="branch-list-status">
+        <option value="">All matching branches</option>
+        @for (branch of branches(); track branch.branchId) {
+          <option [value]="branch.branchId">{{ branchDisplayName(branch) }}</option>
+        }
+      </select>
+      <small id="branch-list-status" role="status">
+        @if (!filters.controls.functionId.value) { Select a function first. }
+        @else if (!branches().length && loading()) { Looking for matching branches… }
+        @else if (loaded() && !branches().length) { No branches have matching records. }
+      </small>
+    </label>
+    @if (branchError() && branches().length) { <div class="branch-error" role="alert"><span>{{ branchError() }}</span><button class="secondary" type="button" (click)="loadBranchNames()">Retry branch names</button></div> }
     @if (functionError()) { <div class="branch-error" role="alert"><span>{{ functionError() }}</span><button class="secondary" type="button" (click)="loadFunctions()">Retry functions</button></div> }
-    <div class="form-actions"><button type="button" class="secondary" (click)="resetFilters()" [disabled]="branchesLoading() || functionsLoading()">Reset filters</button></div>
+    <div class="form-actions"><button type="button" class="secondary" (click)="resetFilters()" [disabled]="functionsLoading()">Reset filters</button></div>
   </section>
 
   @if (sampleData()) { <p class="sample-banner" role="status"><strong>Sample data</strong> These are fictional preview records. No database connection was used.</p> }
