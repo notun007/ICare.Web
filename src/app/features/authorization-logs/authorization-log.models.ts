@@ -1,13 +1,10 @@
 export interface AuthorizationLogFilter {
-  branchId: string;
-  userId: string;
+  branchId?: string;
   functionId: string;
-  logStatus: string;
-  verificationFlag: string;
 }
 
 export const DEFAULT_FILTERS: AuthorizationLogFilter = {
-  branchId: '0001', userId: 'nazifa.islam', functionId: '0633011', logStatus: 'U', verificationFlag: '1',
+  branchId: '0001', functionId: '',
 };
 
 export interface AuthorizationLogRow {

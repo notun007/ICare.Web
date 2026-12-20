@@ -2,25 +2,31 @@
   <section class="welcome-panel" aria-labelledby="workspace-title">
     <span class="brand brand-light">iCare<span class="brand-dot">.</span></span>
     <div class="welcome-copy">
-      <h1 id="workspace-title">Your workspace.<br>One clear view.</h1>
-      <p>Access your daily operations in one place.</p>
+      <h1 id="workspace-title">Welcome to iCare</h1>
+      <p>Empowering banking administration with a dedicated platform that supports banking operations, streamlines administrative activities, and drives superior operational performance.</p>
     </div>
     <p class="panel-footer">iCare · Operations workspace</p>
   </section>
   <section class="login-panel" aria-labelledby="login-title">
     <div class="form-wrap">
-      <span class="brand">iCare<span class="brand-dot">.</span></span>
-      <h2 id="login-title">Welcome back.</h2>
-      <p class="subtitle">Sign in to your workspace.</p>
+      <header class="card-heading">
+        <span class="brand">iCare<span class="brand-dot">.</span></span>
+        <h2 id="login-title">Welcome back.</h2>
+        <p class="subtitle">Sign in to your workspace.</p>
+      </header>
       <form [formGroup]="form" (ngSubmit)="login()" novalidate>
         <div class="field">
           <label for="user-id">User Id</label>
-          <input id="user-id" type="text" formControlName="userId" autocomplete="username" placeholder="Enter your user id" maxlength="200" spellcheck="false" autocapitalize="none" [attr.aria-invalid]="form.controls.userId.touched && form.controls.userId.invalid" aria-describedby="user-id-error">
+          <div class="input-wrap">
+            <app-ui-icon class="field-icon" name="user" />
+            <input id="user-id" type="text" formControlName="userId" autocomplete="username" placeholder="Enter your user id" maxlength="200" spellcheck="false" autocapitalize="none" [attr.aria-invalid]="form.controls.userId.touched && form.controls.userId.invalid" aria-describedby="user-id-error">
+          </div>
           <p id="user-id-error" class="field-error">@if (form.controls.userId.touched && form.controls.userId.invalid) { Enter your User Id. }</p>
         </div>
         <div class="field">
           <label for="password">Password</label>
-          <div class="password-field">
+          <div class="input-wrap password-field">
+            <app-ui-icon class="field-icon" name="lock" />
             <input id="password" [type]="showPassword() ? 'text' : 'password'" formControlName="password" autocomplete="current-password" placeholder="Enter your password" maxlength="256" [attr.aria-invalid]="form.controls.password.touched && form.controls.password.invalid" aria-describedby="password-error">
             <button class="visibility-toggle" type="button" (click)="showPassword.set(!showPassword())" [attr.aria-label]="showPassword() ? 'Hide password' : 'Show password'" [attr.aria-pressed]="showPassword()"><app-ui-icon [name]="showPassword() ? 'hidden' : 'eye'" /></button>
           </div>
@@ -29,8 +35,10 @@
         @if (error()) { <p class="login-error" role="alert">{{ error() }}</p> }
         <button class="login-button" type="submit" [disabled]="submitting()">{{ submitting() ? 'Signing in…' : 'Login' }}<app-ui-icon name="arrow" /></button>
       </form>
-      <p class="api-check"><a routerLink="/api-connection"><app-ui-icon name="link" />Check API connection</a></p>
-      <p class="access-note">Contact your administrator for access.</p><p class="profile-note">Development profile login does not verify your password.</p>
+      <footer class="card-footer">
+        <p class="api-check"><a routerLink="/api-connection"><app-ui-icon name="link" />Check API connection</a></p>
+        <p class="access-note">Contact your administrator for access.</p>
+      </footer>
     </div>
   </section>
 </main>

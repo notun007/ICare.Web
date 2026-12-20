@@ -3,7 +3,7 @@ import { HttpErrorResponse } from '@angular/common/http';
 import { Component, DestroyRef, OnInit, computed, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
-import { Subscription, finalize } from 'rxjs';
+import { Subscription, finalize, merge } from 'rxjs';
 import { AuthorizationLogRow, DEFAULT_FILTERS, LOG_COLUMNS } from './authorization-log.models';
 import { AuthorizationLogFunction, AuthorizationLogFunctionsService } from './authorization-log-functions.service';
 import { AuthorizationLogsService } from './authorization-logs.service';
@@ -34,9 +34,8 @@ export class AuthorizationLogsPage implements OnInit {
   private readonly fb = inject(FormBuilder).nonNullable;
   private readonly validators = [Validators.required, Validators.maxLength(128), Validators.pattern(/\S/)];
   readonly filters = this.fb.group({
-    branchId: [DEFAULT_FILTERS.branchId, this.validators], userId: [DEFAULT_FILTERS.userId, this.validators],
-    functionId: [DEFAULT_FILTERS.functionId, this.validators], logStatus: [DEFAULT_FILTERS.logStatus, this.validators],
-    verificationFlag: [DEFAULT_FILTERS.verificationFlag, this.validators],
+    branchId: [DEFAULT_FILTERS.branchId ?? '', Validators.maxLength(128)],
+    functionId: [DEFAULT_FILTERS.functionId, this.validators],
   });
   readonly columns = LOG_COLUMNS;
   readonly rows = signal<AuthorizationLogRow[]>([]);
@@ -67,7 +66,13 @@ export class AuthorizationLogsPage implements OnInit {
   readonly rangeStart = computed(() => this.filteredRows().length ? (this.page() - 1) * this.pageSize() + 1 : 0);
   readonly rangeEnd = computed(() => Math.min(this.page() * this.pageSize(), this.filteredRows().length));
 
-  ngOnInit(): void { this.loadBranches(); }
+  ngOnInit(): void {
+    const { branchId, functionId } = this.filters.controls;
+    merge(branchId.valueChanges, functionId.valueChanges).pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe(() => this.load());
+    this.loadBranches();
+    this.loadFunctions();
+  }
 
   branchDisplayName(branch: BranchInfo): string {
     const name = branch.branchName.trim();
@@ -78,77 +83,81 @@ export class AuthorizationLogsPage implements OnInit {
 
   loadBranches(): void {
     if (this.branchesLoading()) return;
-    const selectedId = this.filters.controls.branchId.value || DEFAULT_FILTERS.branchId;
+    const branchId = this.filters.controls.branchId;
+    const selectedId = branchId.value;
     this.branchesLoading.set(true); this.branchError.set(''); this.branches.set([]); this.sampleBranches.set(false);
-    this.filters.controls.branchId.setValue('');
-    this.filters.controls.branchId.disable();
+    branchId.disable({ emitEvent: false });
     this.branchApi.getBranches().pipe(takeUntilDestroyed(this.destroyRef), finalize(() => {
       this.branchesLoading.set(false);
-      if (this.branches().length) this.filters.controls.branchId.enable();
+      branchId.enable({ emitEvent: false });
+      if (!this.functionsLoading() && this.functions().length)
+        this.filters.controls.functionId.enable({ emitEvent: false });
     })).subscribe({
       next: result => {
         this.branches.set(result.items); this.sampleBranches.set(result.isSampleData);
-        this.filters.controls.branchId.setValue(result.items.some(branch => branch.branchId === selectedId) ? selectedId : '');
-        this.loadFunctions();
+        if (selectedId && !result.items.some(branch => branch.branchId === selectedId)) {
+          branchId.setValue('', { emitEvent: false });
+          this.clearResults();
+        }
       },
-      error: () => this.branchError.set('Cannot load the branch list. Try again or contact support.'),
+      error: () => {
+        branchId.setValue('', { emitEvent: false });
+        this.clearResults();
+        this.branchError.set('Cannot load the branch list. You can still select a function.');
+      },
     });
   }
 
   loadFunctions(): void {
     this.functionRequest?.unsubscribe();
-    const values = this.filters.getRawValue();
-    const selectedId = values.functionId || DEFAULT_FILTERS.functionId;
+    const functionId = this.filters.controls.functionId;
+    const selectedId = functionId.value;
     this.functions.set([]); this.functionError.set(''); this.sampleFunctions.set(false);
-    this.filters.controls.functionId.setValue('');
-    this.filters.controls.functionId.disable();
-    if (!values.branchId.trim()) return;
+    functionId.setValue('', { emitEvent: false });
+    functionId.disable({ emitEvent: false });
     this.functionsLoading.set(true);
     this.functionRequest = this.functionApi.getFunctions().pipe(takeUntilDestroyed(this.destroyRef), finalize(() => {
       this.functionsLoading.set(false);
-      if (this.functions().length) this.filters.controls.functionId.enable();
+      if (!this.branchesLoading() && this.functions().length) functionId.enable({ emitEvent: false });
     })).subscribe({
       next: result => {
         this.functions.set(result.items); this.sampleFunctions.set(result.isSampleData);
-        this.filters.controls.functionId.setValue(
-          result.items.some(item => item.functionId === selectedId) ? selectedId : '');
+        functionId.setValue(result.items.some(item => item.functionId === selectedId) ? selectedId : '',
+          { emitEvent: false });
       },
       error: () => this.functionError.set('Cannot load the function list. Try again or contact support.'),
     });
   }
 
-  canLoadRecords(): boolean {
-    return !this.loading() && !this.branchesLoading() && !this.branchError()
-      && !this.functionsLoading() && !this.functionError()
-      && this.branches().some(branch => branch.branchId === this.filters.controls.branchId.value)
-      && this.functions().some(item => item.functionId === this.filters.controls.functionId.value);
-  }
-
   load(): void {
-    this.filters.markAllAsTouched();
-    if (this.filters.invalid || !this.canLoadRecords()) return;
-    this.rows.set([]); this.selected.set(null); this.loaded.set(false); this.error.set('');
-    this.sampleData.set(false); this.page.set(1); this.loading.set(true);
-    const values = this.filters.getRawValue();
-    const filters = { ...values, branchId: values.branchId.trim(), userId: values.userId.trim(),
-      functionId: values.functionId.trim(), logStatus: values.logStatus.trim(), verificationFlag: values.verificationFlag.trim() };
-    this.request = this.api.getLogs(filters).pipe(takeUntilDestroyed(this.destroyRef), finalize(() => this.loading.set(false)))
+    this.clearResults();
+    const { branchId, functionId } = this.filters.getRawValue();
+    if (this.filters.invalid || this.functionsLoading() || this.branchesLoading()
+        || !this.functions().some(item => item.functionId === functionId)
+        || (branchId && !this.branches().some(branch => branch.branchId === branchId))) return;
+    this.loading.set(true);
+    this.request = this.api.getLogs({ branchId, functionId }).pipe(takeUntilDestroyed(this.destroyRef), finalize(() => this.loading.set(false)))
       .subscribe({
         next: result => { this.rows.set(result.items); this.sampleData.set(result.isSampleData); this.loaded.set(true); },
         error: (error: unknown) => {
           this.error.set(error instanceof HttpErrorResponse && error.status === 400
-            ? 'Check the five filter values and try again.'
+            ? 'Check the selected function and branch.'
             : error instanceof HttpErrorResponse && error.status === 503
               ? 'The database could not return authorization logs. Try again or contact support.'
               : 'Cannot load authorization logs. Check the API connection and try again.');
         },
       });
   }
-  cancel(): void { this.request?.unsubscribe(); this.error.set('Request cancelled. You can load records again.'); }
+  private clearResults(): void {
+    this.request?.unsubscribe();
+    this.rows.set([]); this.selected.set(null); this.loaded.set(false); this.error.set('');
+    this.sampleData.set(false); this.page.set(1);
+  }
+  cancel(): void { this.request?.unsubscribe(); this.error.set('Request cancelled. Change a filter to load records again.'); }
   resetFilters(): void {
     const branchId = this.branches().some(branch => branch.branchId === DEFAULT_FILTERS.branchId) ? DEFAULT_FILTERS.branchId : '';
-    this.filters.reset({ ...DEFAULT_FILTERS, branchId });
-    this.loadFunctions();
+    this.filters.reset({ branchId, functionId: DEFAULT_FILTERS.functionId }, { emitEvent: false });
+    this.clearResults();
   }
   setSearch(value: string): void { this.search.set(value); this.page.set(1); }
   setPageSize(value: string): void { this.pageSize.set(Number(value)); this.page.set(1); }

@@ -100,7 +100,7 @@ export async function runDevelopment() {
     const apiOrigin = getApiOrigin(proxy);
     const web = getWebOptions(process.argv.slice(2));
     const angularCli = resolve(webRoot, 'node_modules/@angular/cli/bin/ng.js');
-    try { await access(angularCli); } catch { throw new Error('Angular dependencies are missing. Restore ICare.Web dependencies (or use its prepared offline node_modules) before starting.'); }
+    try { await access(angularCli); } catch { throw new Error('Angular dependencies are missing. Run npm ci in ICare.Web before starting.'); }
     if (await portInUse('localhost', web.port)) throw new Error(`Port ${web.port} is already in use. Stop the existing Angular server, then run npm start again, or choose --port with a different port.`);
 
     const existing = await probeHealth(apiOrigin);

@@ -6,6 +6,7 @@ Angular client for ICare.Api. Keep the `ICare` and `ICare.Web` workspaces as sib
 
 ```powershell
 Set-Location D:\SEBL\Projects\GitHub\ICare.Web
+npm ci
 npm start
 ```
 
@@ -13,9 +14,9 @@ The command now starts **both ICare.Api and Angular**. It reads proxy.conf.json,
 
 Alternatively double-click `Start-ICare.cmd` in the updated ICare folder. For a different layout, set `ICARE_API_PROJECT` to the API .csproj path before `npm start`, or pass the Angular folder to `Start-ICare.cmd`.
 
-Stop the old Angular-only server before using the new command. The launcher builds its API into ICare/artifacts/dev-runtime, separate from Visual Studio/IIS Express output, avoiding locked DLL/PDB errors. Restart it to pick up backend code changes. Startup checks report missing SDK/source/dependencies, occupied ports and unhealthy API responses. No additional npm packages are required. On an offline machine retain the existing installed node_modules and the API's offline NuGet feed; the launcher does not install dependencies or alter execution policy. To use another frontend port, run `npm start -- --port 4201`.
+Stop the old Angular-only server before using the new command. The launcher builds its API into ICare/artifacts/dev-runtime, separate from Visual Studio/IIS Express output, avoiding locked DLL/PDB errors. Restart it to pick up backend code changes. Startup checks report missing SDK/source/dependencies, occupied ports and unhealthy API responses. Run `npm ci` after cloning or updating dependencies. The API restores packages from NuGet.org. To use another frontend port, run `npm start -- --port 4201`.
 
-Open http://localhost:4200/login. The public diagnostic screen at http://localhost:4200/api-connection can check health without signing in. The Login form posts to `/api/auth/login`; real password verification is pending its established implementation. Home and authorization-log data require an authenticated server session. Oracle/ASMX access still requires the server's private configuration and intranet access.
+Open http://localhost:4200/login. The public diagnostic screen at http://localhost:4200/api-connection can check health without signing in. The Login form posts to `/api/auth/login`; ICare.Api verifies the entered password using its configured decryption service. Home and authorization-log data require a password-verified server session. Oracle/ASMX access requires the server's private configuration and intranet access.
 
 ## Independent API / Visual Studio
 

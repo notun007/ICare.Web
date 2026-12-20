@@ -23,7 +23,8 @@ describe('Authorization logs', () => {
     fixture.detectChanges();
     http.expectOne('/api/branches').flush({ items: [{ branchId: '0001', branchName: '0001 - Main branch' }, { branchId: '0002', branchName: 'Second branch' }], isSampleData: false });
     http.expectOne(req => req.url === '/api/authorization-log-functions' && req.params.keys().length === 0)
-      .flush({ items: [{ functionId: '0633011', functionName: 'Authorization Log' }], isSampleData: false });
+      .flush({ items: [{ functionId: '0633011', functionName: 'Authorization Log' },
+        { functionId: '0633012', functionName: 'Other Function' }], isSampleData: false });
     await fixture.whenStable();
   });
   afterEach(() => { http.verify(); fixture.destroy(); });
@@ -31,8 +32,14 @@ describe('Authorization logs', () => {
   function request() {
     return http.expectOne(req => req.url === '/api/authorization-logs');
   }
+  function changeFilter(name: 'branchId' | 'functionId', value: string): void {
+    const select: HTMLSelectElement = fixture.nativeElement.querySelector(`select[formControlName="${name}"]`);
+    select.value = value;
+    select.dispatchEvent(new Event('change'));
+  }
   async function load(rows: AuthorizationLogRow[], sample = false) {
-    fixture.componentInstance.load();
+    if (!fixture.componentInstance.filters.controls.functionId.value) changeFilter('functionId', '0633011');
+    else fixture.componentInstance.load();
     request().flush({ items: rows, totalCount: rows.length, isSampleData: sample });
     await fixture.whenStable();
   }
@@ -40,15 +47,16 @@ describe('Authorization logs', () => {
   it('shows supplied defaults and waits for the user before requesting data', () => {
     expect(fixture.componentInstance.filters.getRawValue()).toEqual(DEFAULT_FILTERS);
     expect(fixture.nativeElement.querySelector('h1').textContent).toBe('Authorization logs');
-    expect(fixture.nativeElement.textContent).toContain('Choose your filters');
+    expect(fixture.nativeElement.textContent).toContain('Select a function to load records');
     http.expectNone(req => req.url.includes('authorization-logs'));
   });
 
-  it('submits all five filters, preserves zeroes, labels sample rows, and displays all columns as text', async () => {
-    fixture.nativeElement.querySelector('button[type="submit"]').click();
+  it('loads on function change, sends only the two selection filters and displays all columns as text', async () => {
+    changeFilter('functionId', '0633012');
     const req = request();
-    expect(req.request.params.keys().length).toBe(5);
-    Object.entries(DEFAULT_FILTERS).forEach(([key, value]) => expect(req.request.params.get(key)).toBe(value));
+    expect(req.request.params.keys().sort()).toEqual(['branchId', 'functionId']);
+    expect(req.request.params.get('branchId')).toBe('0001');
+    expect(req.request.params.get('functionId')).toBe('0633012');
     req.flush({ items: [makeRow(1)], totalCount: 1, isSampleData: true });
     await fixture.whenStable();
     expect(fixture.nativeElement.querySelectorAll('thead th').length).toBe(24);
@@ -59,16 +67,13 @@ describe('Authorization logs', () => {
     expect(fixture.nativeElement.textContent).toContain('—');
   });
 
-  it('does not submit blank filters and sends edited trimmed filter values', async () => {
-    fixture.componentInstance.filters.controls.userId.setValue(' ');
-    fixture.componentInstance.load();
+  it('requires a function and omits branchId when no branch is selected', async () => {
+    changeFilter('functionId', '');
+    changeFilter('branchId', '');
     http.expectNone(req => req.url.includes('authorization-logs'));
-    await fixture.whenStable();
-    expect(fixture.nativeElement.querySelector('[role="alert"]').textContent).toContain('All five filters');
-    fixture.componentInstance.filters.controls.userId.setValue(' other.user ');
-    fixture.componentInstance.load();
+    changeFilter('functionId', '0633011');
     const req = request();
-    expect(req.request.params.get('userId')).toBe('other.user');
+    expect(req.request.params.keys()).toEqual(['functionId']);
     req.flush({ items: [], totalCount: 0, isSampleData: false });
     await fixture.whenStable();
   });
@@ -120,7 +125,7 @@ describe('Authorization logs', () => {
   });
 
   it('cancels an in-flight request and resets filters without issuing another request', async () => {
-    fixture.componentInstance.load();
+    changeFilter('functionId', '0633011');
     const req = request();
     await fixture.whenStable();
     expect(fixture.nativeElement.textContent).toContain('Loading authorization logs');
@@ -129,8 +134,6 @@ describe('Authorization logs', () => {
     expect(fixture.componentInstance.loading()).toBe(false);
     fixture.componentInstance.filters.controls.branchId.setValue('9999');
     fixture.componentInstance.resetFilters();
-    http.expectOne(req => req.url === '/api/authorization-log-functions')
-      .flush({ items: [{ functionId: '0633011', functionName: 'Authorization Log' }], isSampleData: false });
     await fixture.whenStable();
     expect(fixture.componentInstance.filters.getRawValue()).toEqual(DEFAULT_FILTERS);
     http.expectNone(request => request.url.includes('authorization-logs'));
@@ -141,44 +144,48 @@ describe('Authorization logs', () => {
     expect(select.value).toBe('0001');
     expect(select.getAttribute('aria-label')).toBe('Home Branch');
     expect(select.options[1].textContent).toBe('Main branch - 0001');
+    changeFilter('functionId', '0633011');
+    const previous = request();
     select.value = '0002'; select.dispatchEvent(new Event('change'));
-    http.expectOne(req => req.url === '/api/authorization-log-functions' && req.params.keys().length === 0)
-      .flush({ items: [{ functionId: '0633011', functionName: 'Authorization Log' }], isSampleData: false });
-    await fixture.whenStable();
-    fixture.componentInstance.load();
+    expect(previous.cancelled).toBe(true);
     const req = request();
     expect(req.request.params.get('branchId')).toBe('0002');
-    req.flush({ items: [], totalCount: 0, isSampleData: false });
+    changeFilter('branchId', '');
+    expect(req.cancelled).toBe(true);
+    const allBranches = request();
+    expect(allBranches.request.params.has('branchId')).toBe(false);
+    allBranches.flush({ items: [makeRow(2)], totalCount: 1, isSampleData: false });
+    changeFilter('functionId', '');
     await fixture.whenStable();
+    expect(fixture.componentInstance.rows()).toEqual([]);
+    http.expectNone('/api/authorization-logs');
   });
 
-  it('handles branch service failure, prevents a log request and supports a retry', async () => {
+  it('handles branch service failure, permits function-only requests and supports retry', async () => {
     fixture.componentInstance.loadBranches();
     http.expectOne('/api/branches').flush({ detail: 'PRIVATE SERVICE ERROR' }, { status: 503, statusText: 'Unavailable' });
     await fixture.whenStable();
     expect(fixture.nativeElement.textContent).toContain('Cannot load the branch list');
     expect(fixture.nativeElement.textContent).not.toContain('PRIVATE SERVICE ERROR');
-    expect(fixture.nativeElement.querySelector('button[type="submit"]').disabled).toBe(true);
-    fixture.componentInstance.load();
-    http.expectNone(req => req.url === '/api/authorization-logs');
+    changeFilter('functionId', '0633012');
+    const grid = request();
+    expect(grid.request.params.has('branchId')).toBe(false);
+    grid.flush({ items: [], totalCount: 0, isSampleData: false });
     fixture.nativeElement.querySelector('.branch-error button').click();
     http.expectOne('/api/branches').flush({ items: [{ branchId: '0001', branchName: 'Main branch' }], isSampleData: true });
-    http.expectOne(req => req.url === '/api/authorization-log-functions')
-      .flush({ items: [{ functionId: '0633011', functionName: 'Sample function' }], isSampleData: true });
     await fixture.whenStable();
     expect(fixture.nativeElement.textContent).toContain('Sample branch list');
-    expect(fixture.componentInstance.filters.controls.branchId.value).toBe('0001');
-    expect(fixture.nativeElement.querySelector('button[type="submit"]').disabled).toBe(false);
+    expect(fixture.componentInstance.filters.controls.branchId.value).toBe('');
   });
 
   it('binds FUNCTION_ID as the Function value and FUNCTION_NM as its text', async () => {
     const select: HTMLSelectElement = fixture.nativeElement.querySelector('select[formControlName="functionId"]');
     expect(select.getAttribute('aria-label')).toBe('Function');
-    expect(select.value).toBe('0633011');
+    expect(select.value).toBe('');
     expect(select.options[1].value).toBe('0633011');
     expect(select.options[1].textContent).toBe('Authorization Log');
 
-    fixture.componentInstance.load();
+    changeFilter('functionId', '0633011');
     const req = request();
     expect(req.request.params.get('functionId')).toBe('0633011');
     req.flush({ items: [], totalCount: 0, isSampleData: false });
@@ -192,7 +199,7 @@ describe('Authorization logs', () => {
     await fixture.whenStable();
     expect(fixture.nativeElement.textContent).toContain('Cannot load the function list');
     expect(fixture.nativeElement.textContent).not.toContain('PRIVATE DATABASE ERROR');
-    expect(fixture.nativeElement.querySelector('button[type="submit"]').disabled).toBe(true);
+    expect(fixture.nativeElement.querySelector('select[formControlName="functionId"]').disabled).toBe(true);
     fixture.componentInstance.load();
     http.expectNone(req => req.url === '/api/authorization-logs');
 
@@ -202,8 +209,8 @@ describe('Authorization logs', () => {
     http.expectOne(req => req.url === '/api/authorization-log-functions')
       .flush({ items: [{ functionId: '0633011', functionName: 'Authorization Log' }], isSampleData: false });
     await fixture.whenStable();
-    expect(fixture.nativeElement.querySelector('select[formControlName="functionId"]').value).toBe('0633011');
-    expect(fixture.nativeElement.querySelector('button[type="submit"]').disabled).toBe(false);
+    expect(fixture.nativeElement.querySelector('select[formControlName="functionId"]').value).toBe('');
+    expect(fixture.nativeElement.querySelector('select[formControlName="functionId"]').disabled).toBe(false);
   });
 
   it('does not invent a default branch when it is absent and handles an empty branch list', async () => {
@@ -211,13 +218,12 @@ describe('Authorization logs', () => {
     http.expectOne('/api/branches').flush({ items: [{ branchId: '0099', branchName: 'Other branch' }], isSampleData: false });
     await fixture.whenStable();
     expect(fixture.componentInstance.filters.controls.branchId.value).toBe('');
-    expect(fixture.nativeElement.querySelector('button[type="submit"]').disabled).toBe(true);
     fixture.componentInstance.resetFilters();
     expect(fixture.componentInstance.filters.controls.branchId.value).toBe('');
     fixture.componentInstance.loadBranches();
     http.expectOne('/api/branches').flush({ items: [], isSampleData: false });
     await fixture.whenStable();
     expect(fixture.nativeElement.textContent).toContain('No branches are available');
-    expect(fixture.nativeElement.querySelector('select[formControlName="branchId"]').disabled).toBe(true);
+    expect(fixture.nativeElement.querySelector('select[formControlName="functionId"]').disabled).toBe(false);
   });});
 

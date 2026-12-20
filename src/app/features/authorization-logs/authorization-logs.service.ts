@@ -7,7 +7,8 @@ import { AuthorizationLogFilter, AuthorizationLogResult } from './authorization-
 export class AuthorizationLogsService {
   private readonly http = inject(HttpClient);
   getLogs(filters: AuthorizationLogFilter) {
-    const params = new HttpParams({ fromObject: { ...filters } });
+    let params = new HttpParams().set('functionId', filters.functionId);
+    if (filters.branchId) params = params.set('branchId', filters.branchId);
     return this.http.get<AuthorizationLogResult>('/api/authorization-logs', { params }).pipe(timeout(130_000));
   }
 }

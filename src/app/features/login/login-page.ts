@@ -35,7 +35,7 @@ export class LoginPage {
       this.error.set(error instanceof HttpErrorResponse && error.status === 401
         ? 'User Id or password is incorrect.'
         : error instanceof HttpErrorResponse && error.status === 503
-          ? 'Login is unavailable. Contact your administrator to check the database and password verification setup.'
+          ? 'Login is unavailable. Try again later or contact your administrator.'
           : 'Unable to sign in. Check the API connection and try again.');
     } finally { this.submitting.set(false); }
   }
