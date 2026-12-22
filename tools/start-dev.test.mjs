@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { createServer } from 'node:http';
-import { getApiOrigin, probeHealth, waitForApi, portInUse, getWebOptions } from './start-dev.mjs';
+import { superviseApi, getApiOrigin, probeHealth, waitForApi, portInUse, getWebOptions } from './start-dev.mjs';
 
 async function withHealthServer(handler, check) {
   const server = createServer(handler);
@@ -61,5 +61,41 @@ test('stops waiting when API startup fails or exceeds its timeout', async () => 
   await assert.rejects(waitForApi('http://127.0.0.1:1', { hasExited: () => true }), /exited before/);
   await withHealthServer((_, response) => { response.writeHead(500); response.end(); }, async origin => {
     await assert.rejects(waitForApi(origin, { timeoutMs: 100, intervalMs: 10 }), /Angular was not started/);
+  });
+});
+
+test('recovers a reused API and then a launcher-owned API without duplicates', async () => {
+  const server = createServer((req, res) => res.end(JSON.stringify({ service: 'ICare.Api', status: 'Healthy' })));
+  const listen = port => server.listen(port, '127.0.0.1');
+  const close = () => new Promise(resolve => { server.close(resolve); server.closeAllConnections(); });
+  listen(0);
+  await new Promise(resolve => server.once('listening', resolve));
+  const port = server.address().port;
+  const launches = [];
+  const stop = await superviseApi('http://127.0.0.1:' + port, () => {
+    listen(port);
+    const child = { exitCode: null, signalCode: null };
+    launches.push(child);
+    return child;
+  }, 30);
+  try {
+    assert.equal(launches.length, 0);
+    for (let i = 1; i <= 2; i++) {
+      await close();
+      if (launches.length) launches.at(-1).exitCode = 1;
+      for (let n = 0; n < 100 && launches.length < i; n++)
+        await new Promise(resolve => setTimeout(resolve, 25));
+      await new Promise(resolve => setTimeout(resolve, 120));
+      assert.equal(launches.length, i);
+    }
+  } finally {
+    stop();
+    await close();
+  }
+});
+
+test('leaves an occupied port alone', async () => {
+  await withHealthServer((req, res) => res.end('other service'), async origin => {
+    await assert.rejects(superviseApi(origin, () => assert.fail('unexpected launch')), /occupied/);
   });
 });

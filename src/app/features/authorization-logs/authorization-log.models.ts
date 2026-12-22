@@ -19,6 +19,8 @@ export interface AuthorizationLogRow {
   newValue: string | null;
   actionStatus: string | null;
   remarks: string | null;
+  userId: string | null;
+  accountNumber: string | null;
   makeBy: string | null;
   makeDt: string | null;
   auth1stBy: string | null;
@@ -39,6 +41,24 @@ export interface AuthorizationLogResult {
   isSampleData: boolean;
 }
 
+export interface AuthorizationLogAuthorizationOutcome {
+  queueId: string;
+  success: boolean;
+  message: string;
+  errorCode: number | null;
+  status: string | null;
+  grantQueueId?: string | null;
+  grantStage?: string | null;
+  grantCode?: string | null;
+}
+
+export interface AuthorizationLogAuthorizationResult {
+  results: AuthorizationLogAuthorizationOutcome[];
+  total: number;
+  succeeded: number;
+  failed: number;
+}
+
 export interface LogColumn { key: keyof AuthorizationLogRow; label: string; date?: boolean; }
 export const LOG_COLUMNS: readonly LogColumn[] = [
   { key: 'branchId', label: 'Branch ID' }, { key: 'queueId', label: 'Queue ID' },
@@ -46,6 +66,7 @@ export const LOG_COLUMNS: readonly LogColumn[] = [
   { key: 'tableRowid', label: 'Table row ID' }, { key: 'columnName', label: 'Column name' },
   { key: 'dataType', label: 'Data type' }, { key: 'oldValue', label: 'Old value' },
   { key: 'newValue', label: 'New value' }, { key: 'actionStatus', label: 'Action status' },
+  { key: 'userId', label: 'User ID' }, { key: 'accountNumber', label: 'Account No' },
   { key: 'remarks', label: 'Remarks' }, { key: 'makeBy', label: 'Made by' },
   { key: 'makeDt', label: 'Made at', date: true }, { key: 'auth1stBy', label: 'First authorized by' },
   { key: 'auth2ndBy', label: 'Second authorized by' }, { key: 'auth1stDt', label: 'First authorized at', date: true },
